@@ -1,0 +1,901 @@
+project:
+  package_name: "proov-it/filament-plugin-manager"
+  type: "laravel-filament-package"
+  goal: >
+    Create a strict plugin framework for Filament allowing admins to upload,
+    install, enable, disable, update and rollback plugins without modifying
+    the host application code after the initial PluginManagerPlugin installation.
+
+  namespace: "ProovIt\\FilamentPluginManager"
+  installation_example: |
+    ->plugins([
+        \ProovIt\FilamentPluginManager\PluginManagerPlugin::make(),
+    ])
+
+  target_features:
+    - uploadable_plugins
+    - strict_plugin_manifest
+    - controlled_autoload
+    - filament_resources_registry
+    - filament_pages_registry
+    - filament_widgets_registry
+    - filament_forms_hooks
+    - filament_tables_hooks
+    - plugin_events
+    - plugin_capabilities
+    - plugin_dependencies
+    - plugin_scaffolding
+    - plugin_packaging
+    - plugin_versioning
+    - plugin_updates
+    - plugin_migrations
+    - rollback
+    - admin_ui
+    - qa_suite
+    - security_validation
+
+roles:
+  product_owner:
+    responsibilities:
+      - define_mvp_scope
+      - prioritize_backlog
+      - validate_admin_workflows
+      - validate_developer_experience
+
+  architect_laravel_filament:
+    responsibilities:
+      - design_plugin_runtime
+      - design_plugin_lifecycle
+      - design_hook_system
+      - design_filament_registry
+      - define_public_plugin_api
+
+  lead_backend_php:
+    responsibilities:
+      - implement_core_services
+      - implement_models
+      - implement_migrations
+      - implement_install_update_rollback_services
+
+  filament_ui_developer:
+    responsibilities:
+      - build_admin_resources
+      - build_upload_actions
+      - build_plugin_status_pages
+      - build_logs_ui
+      - build_plugin_settings_ui
+
+  developer_experience_engineer:
+    responsibilities:
+      - create_artisan_generators
+      - create_stubs
+      - create_plugin_packager
+      - create_plugin_validator
+      - improve_local_dev_flow
+
+  security_engineer:
+    responsibilities:
+      - define_upload_security_rules
+      - define_zip_validation_rules
+      - review_executable_code_risks
+      - implement_signature_checks
+      - test_path_traversal_protection
+
+  qa_engineer:
+    responsibilities:
+      - write_unit_tests
+      - write_feature_tests
+      - test_plugin_installation
+      - test_plugin_upgrade
+      - test_plugin_rollback
+      - test_invalid_plugin_cases
+
+  documentation_writer:
+    responsibilities:
+      - write_readme
+      - write_admin_documentation
+      - write_developer_documentation
+      - write_plugin_authoring_guide
+      - write_upgrade_guide
+
+  release_manager:
+    responsibilities:
+      - manage_semver
+      - manage_changelog
+      - tag_releases
+      - prepare_packagist_release
+      - validate_release_artifacts
+
+task_statuses:
+  - backlog
+  - ready
+  - in_progress
+  - blocked
+  - in_review
+  - qa
+  - done
+  - rejected
+  - deferred
+
+plugin_runtime_statuses:
+  - uploaded
+  - validated
+  - installed
+  - enabled
+  - disabled
+  - upgrading
+  - failed
+  - rollback_required
+  - removed
+
+update_statuses:
+  - pending
+  - running
+  - successful
+  - failed
+  - rolled_back
+
+skills_required:
+  php:
+    level: senior
+    topics:
+      - oop
+      - composer_autoload
+      - reflection
+      - exceptions
+      - interfaces
+      - traits
+
+  laravel:
+    level: senior
+    topics:
+      - service_providers
+      - package_development
+      - migrations
+      - commands
+      - filesystem
+      - events
+      - policies
+      - queues
+      - cache
+
+  filament:
+    level: senior
+    topics:
+      - panel_plugins
+      - resources
+      - pages
+      - widgets
+      - actions
+      - tables
+      - forms
+      - navigation
+      - render_hooks
+
+  security:
+    level: advanced
+    topics:
+      - zip_upload_validation
+      - path_traversal_prevention
+      - code_execution_risks
+      - file_extension_filtering
+      - signature_verification
+      - permission_boundaries
+
+  qa:
+    level: advanced
+    topics:
+      - pest
+      - phpunit
+      - feature_tests
+      - package_tests
+      - fake_filesystems
+      - upgrade_scenarios
+      - rollback_scenarios
+
+architecture:
+  core_services:
+    - PluginKernel
+    - PluginRegistry
+    - PluginManifest
+    - PluginManifestValidator
+    - PluginAutoloader
+    - PluginInstaller
+    - PluginUpdater
+    - PluginRollbackManager
+    - PluginMigrator
+    - PluginPackager
+    - PluginValidator
+    - HookManager
+    - PluginEventBus
+    - CapabilityRegistry
+    - FilamentRegistry
+    - PluginLogger
+
+  public_contracts:
+    - ManagedPlugin
+    - HasFilamentResources
+    - HasFilamentPages
+    - HasFilamentWidgets
+    - HasHooks
+    - HasEvents
+    - HasCapabilities
+    - HasPermissions
+    - HasSettings
+    - InstallablePlugin
+    - UpgradeablePlugin
+
+  plugin_lifecycle:
+    - discover
+    - validate
+    - register_autoload
+    - register
+    - boot
+    - install
+    - enable
+    - disable
+    - update
+    - rollback
+    - uninstall
+
+  loading_passes:
+    discovery:
+      description: "Read manifests, validate metadata, register autoloaders."
+    register:
+      description: "Plugins expose resources, pages, widgets, hooks, events and capabilities."
+    boot:
+      description: "Plugins consume existing hooks, events, capabilities and optional integrations."
+
+database:
+  tables:
+    managed_plugins:
+      columns:
+        id: bigint
+        slug: string_unique
+        name: string
+        version: string
+        status: string
+        namespace: string
+        entry_class: string
+        current_path: string
+        previous_path: nullable_string
+        manifest: json
+        enabled_at: nullable_timestamp
+        installed_at: nullable_timestamp
+        created_at: timestamp
+        updated_at: timestamp
+
+    plugin_update_logs:
+      columns:
+        id: bigint
+        plugin_slug: string
+        from_version: nullable_string
+        to_version: string
+        status: string
+        error: nullable_text
+        steps: nullable_json
+        created_at: timestamp
+        updated_at: timestamp
+
+    plugin_migrations:
+      columns:
+        id: bigint
+        plugin_slug: string
+        migration: string
+        batch: integer
+        executed_at: timestamp
+
+    plugin_settings:
+      columns:
+        id: bigint
+        plugin_slug: string
+        key: string
+        value: json
+        created_at: timestamp
+        updated_at: timestamp
+
+plugin_manifest:
+  filename: "plugin.json"
+  required_fields:
+    - name
+    - slug
+    - version
+    - namespace
+    - entry
+    - requires
+
+  recommended_fields:
+    - provider
+    - depends
+    - optional
+    - conflicts
+    - provides
+    - hooks
+    - events
+    - capabilities
+    - permissions
+    - settings
+    - checksum
+    - signature
+    - schema_version
+
+  example:
+    name: "Blog"
+    slug: "blog"
+    version: "1.0.0"
+    namespace: "ProovIt\\Plugins\\Blog\\"
+    entry: "ProovIt\\Plugins\\Blog\\BlogPlugin"
+    provider: "ProovIt\\Plugins\\Blog\\Providers\\BlogServiceProvider"
+    schema_version: "1.0"
+    requires:
+      php: "^8.3"
+      laravel: "^12.0"
+      filament: "^5.0"
+      plugin_manager: "^1.0"
+    depends: {}
+    optional:
+      seo-tools: "^1.0"
+      media-library: "^1.0"
+    conflicts: {}
+    provides:
+      - "blog.posts"
+      - "blog.categories"
+    hooks:
+      - "blog.post.form.schema"
+      - "blog.post.table.columns"
+      - "blog.post.table.filters"
+      - "blog.post.table.actions"
+      - "blog.post.table.bulk_actions"
+    events:
+      - "blog.post.created"
+      - "blog.post.updated"
+      - "blog.post.published"
+      - "blog.post.deleted"
+    capabilities:
+      - "blog.post_repository"
+      - "blog.post_url_generator"
+
+validation_rules:
+  manifest:
+    - plugin_json_must_exist
+    - plugin_json_must_be_valid_json
+    - name_is_required
+    - slug_is_required
+    - slug_must_be_kebab_case
+    - version_is_required
+    - version_must_be_semver
+    - namespace_is_required
+    - namespace_must_be_valid_psr4_namespace
+    - entry_is_required
+    - entry_class_must_exist_after_autoload
+    - entry_class_must_implement_managed_plugin
+    - requires_must_be_valid_constraints
+    - depends_must_be_valid_constraints
+    - optional_must_be_valid_constraints
+    - conflicts_must_be_valid_constraints
+
+  zip_upload:
+    - file_must_be_zip
+    - file_size_must_be_under_configured_limit
+    - zip_must_not_contain_absolute_paths
+    - zip_must_not_contain_parent_directory_traversal
+    - zip_must_not_contain_forbidden_files
+    - zip_must_not_contain_forbidden_extensions
+    - zip_must_contain_plugin_json_at_root
+    - extracted_plugin_must_match_manifest_slug
+    - extracted_namespace_must_match_manifest_namespace
+
+  security:
+    - upload_allowed_only_for_super_admins
+    - plugin_activation_requires_permission
+    - plugin_deletion_requires_permission
+    - unsigned_plugins_rejected_by_default
+    - downgrade_rejected_by_default
+    - reinstall_same_version_rejected_by_default
+    - plugin_paths_must_be_inside_configured_plugins_directory
+    - plugin_must_not_write_outside_own_storage_directory
+
+  compatibility:
+    - php_version_must_satisfy_manifest
+    - laravel_version_must_satisfy_manifest
+    - filament_version_must_satisfy_manifest
+    - plugin_manager_version_must_satisfy_manifest
+    - required_plugin_dependencies_must_be_installed
+    - required_plugin_dependencies_must_be_enabled
+    - conflicts_must_not_be_installed
+
+hook_system:
+  types:
+    action:
+      description: "Runs callbacks without modifying a value."
+      example: "blog.post.published"
+
+    filter:
+      description: "Passes a value through callbacks and returns the modified value."
+      example: "blog.post.form.schema"
+
+  naming_rules:
+    pattern: "{plugin}.{domain}.{target}.{type}"
+    examples:
+      - "blog.post.form.schema"
+      - "blog.post.table.columns"
+      - "blog.post.table.filters"
+      - "blog.post.table.actions"
+      - "shop.product.form.schema"
+      - "admin.dashboard.widgets"
+      - "admin.navigation.items"
+
+  priority:
+    default: 10
+    lower_runs_first: true
+
+  required_methods:
+    - define
+    - has
+    - action
+    - do
+    - filter
+    - apply_filters
+
+event_system:
+  naming_rules:
+    pattern: "{plugin}.{entity}.{event}"
+    examples:
+      - "blog.post.created"
+      - "blog.post.updated"
+      - "blog.post.published"
+      - "shop.order.paid"
+      - "user.registered"
+
+  required_methods:
+    - define
+    - has
+    - listen
+    - dispatch
+
+capability_system:
+  examples:
+    - "seo.score_calculator"
+    - "media.picker"
+    - "blog.post_repository"
+    - "shop.cart_manager"
+
+  required_methods:
+    - provide
+    - has
+    - get
+    - all
+
+filament_registry:
+  exposed_items:
+    - resources
+    - pages
+    - widgets
+    - clusters
+    - navigation_items
+    - render_hooks
+    - dashboard_widgets
+
+  required_methods:
+    - resources
+    - pages
+    - widgets
+    - navigation_items
+    - apply_to_panel
+
+developer_commands:
+  plugin_make:
+    command: "php artisan plugin:make {name}"
+    role: developer_experience_engineer
+    output:
+      - "plugins-dev/{slug}/plugin.json"
+      - "plugins-dev/{slug}/src/{StudlyName}Plugin.php"
+      - "plugins-dev/{slug}/src/Providers/{StudlyName}ServiceProvider.php"
+      - "plugins-dev/{slug}/database/migrations"
+      - "plugins-dev/{slug}/resources/views"
+      - "plugins-dev/{slug}/resources/lang"
+      - "plugins-dev/{slug}/public"
+      - "plugins-dev/{slug}/tests"
+
+  plugin_make_resource:
+    command: "php artisan plugin:make-resource {plugin} {model}"
+    role: developer_experience_engineer
+    output:
+      - "src/Resources/{Model}Resource.php"
+      - "src/Resources/{Model}Resource/Pages/List{Models}.php"
+      - "src/Resources/{Model}Resource/Pages/Create{Model}.php"
+      - "src/Resources/{Model}Resource/Pages/Edit{Model}.php"
+      - "src/Models/{Model}.php"
+
+  plugin_make_widget:
+    command: "php artisan plugin:make-widget {plugin} {name}"
+    role: developer_experience_engineer
+
+  plugin_make_page:
+    command: "php artisan plugin:make-page {plugin} {name}"
+    role: developer_experience_engineer
+
+  plugin_make_migration:
+    command: "php artisan plugin:make-migration {plugin} {name}"
+    role: developer_experience_engineer
+
+  plugin_make_hook:
+    command: "php artisan plugin:make-hook {plugin} {hook}"
+    role: developer_experience_engineer
+
+  plugin_make_event:
+    command: "php artisan plugin:make-event {plugin} {event}"
+    role: developer_experience_engineer
+
+  plugin_validate:
+    command: "php artisan plugin:validate {plugin}"
+    role: developer_experience_engineer
+
+  plugin_package:
+    command: "php artisan plugin:package {plugin}"
+    role: developer_experience_engineer
+    output:
+      - "plugins-dev/{slug}/build/{slug}-{version}.zip"
+
+  plugin_dev_enable:
+    command: "php artisan plugin:dev-enable {plugin}"
+    role: developer_experience_engineer
+
+  plugin_dev_disable:
+    command: "php artisan plugin:dev-disable {plugin}"
+    role: developer_experience_engineer
+
+admin_ui:
+  resources:
+    PluginResource:
+      role: filament_ui_developer
+      pages:
+        - list_plugins
+        - view_plugin
+        - edit_plugin_settings
+      table_columns:
+        - name
+        - slug
+        - version
+        - status
+        - enabled_at
+        - updated_at
+      actions:
+        - upload_plugin
+        - validate_plugin
+        - install_plugin
+        - enable_plugin
+        - disable_plugin
+        - update_plugin
+        - rollback_plugin
+        - delete_plugin
+        - view_logs
+
+    PluginUpdateLogResource:
+      role: filament_ui_developer
+      table_columns:
+        - plugin_slug
+        - from_version
+        - to_version
+        - status
+        - created_at
+      actions:
+        - view_details
+
+upload_workflow:
+  steps:
+    - store_zip_in_temporary_directory
+    - extract_zip_to_temporary_directory
+    - read_manifest
+    - validate_manifest
+    - validate_file_structure
+    - validate_security_rules
+    - validate_compatibility
+    - detect_install_or_update
+    - install_or_update_files
+    - run_plugin_migrations
+    - run_install_or_upgrade_hooks
+    - clear_cache_if_configured
+    - mark_plugin_installed_or_updated
+    - write_log
+
+update_workflow:
+  steps:
+    - upload_new_zip
+    - validate_new_manifest
+    - ensure_same_slug
+    - compare_versions
+    - reject_downgrade_unless_allowed
+    - reject_same_version_unless_allowed
+    - check_dependencies
+    - backup_current_release_path
+    - extract_new_release_to_versioned_directory
+    - switch_status_to_upgrading
+    - run_migrations
+    - run_upgrade_scripts
+    - smoke_test_plugin_boot
+    - switch_current_path_to_new_release
+    - clear_cache
+    - mark_successful
+    - write_update_log
+
+rollback_workflow:
+  trigger_conditions:
+    - update_failed
+    - migration_failed
+    - plugin_boot_failed
+    - manual_admin_rollback
+
+  steps:
+    - disable_new_release
+    - restore_previous_path
+    - clear_cache
+    - attempt_plugin_boot
+    - mark_rolled_back
+    - write_rollback_log
+
+filesystem_layout:
+  development:
+    root: "plugins-dev"
+    example:
+      - "plugins-dev/blog/plugin.json"
+      - "plugins-dev/blog/src/BlogPlugin.php"
+      - "plugins-dev/blog/database/migrations"
+      - "plugins-dev/blog/build/blog-1.0.0.zip"
+
+  production:
+    root: "plugins"
+    example:
+      - "plugins/blog/releases/1.0.0"
+      - "plugins/blog/releases/1.1.0"
+      - "plugins/blog/storage"
+      - "plugins/blog/current"
+
+versioning:
+  standard: "semver"
+  rules:
+    patch: "Bug fixes without breaking changes."
+    minor: "Backward-compatible new features."
+    major: "Breaking changes."
+
+  comparison:
+    install: "plugin does not exist"
+    update: "new_version > installed_version"
+    reinstall: "new_version == installed_version"
+    downgrade: "new_version < installed_version"
+
+  defaults:
+    allow_reinstall_same_version: false
+    allow_downgrade: false
+
+upgrade_scripts:
+  directory: "upgrades"
+  naming:
+    - "1.0.1.php"
+    - "1.1.0.php"
+    - "2.0.0.php"
+
+  execution_rule: >
+    When upgrading from version A to version B, execute all upgrade scripts
+    greater than A and less than or equal to B in ascending semantic version order.
+
+  script_contract:
+    methods:
+      - up
+      - down
+
+qa:
+  unit_tests:
+    - PluginManifestValidatorTest
+    - PluginAutoloaderTest
+    - HookManagerTest
+    - PluginEventBusTest
+    - CapabilityRegistryTest
+    - VersionComparatorTest
+    - PluginDependencyResolverTest
+
+  feature_tests:
+    - InstallValidPluginTest
+    - RejectInvalidManifestTest
+    - RejectUnsafeZipTest
+    - EnablePluginTest
+    - DisablePluginTest
+    - UpdatePluginTest
+    - RollbackFailedUpdateTest
+    - FilamentResourceRegistrationTest
+    - HookExtensionTest
+    - EventDispatchTest
+    - CapabilityConsumptionTest
+
+  security_tests:
+    - RejectZipWithPathTraversalTest
+    - RejectZipWithEnvFileTest
+    - RejectZipWithForbiddenExtensionTest
+    - RejectPluginOutsideAllowedPathTest
+    - RejectUnsignedPluginWhenRequiredTest
+    - RejectUnauthorizedUploadTest
+
+  integration_tests:
+    - BlogPluginInstallTest
+    - SeoPluginExtendsBlogTest
+    - BlogUpdateFromOneZeroToOneOneTest
+    - FailedUpgradeRollbackTest
+    - DevPluginEnableDisableTest
+
+  acceptance_tests:
+    - admin_can_upload_plugin
+    - admin_can_install_plugin
+    - admin_can_enable_plugin
+    - admin_can_disable_plugin
+    - admin_can_update_plugin
+    - admin_can_rollback_plugin
+    - developer_can_generate_plugin
+    - developer_can_package_plugin
+    - plugin_can_expose_filament_resource
+    - plugin_can_extend_another_plugin_form
+    - plugin_can_extend_another_plugin_table
+    - plugin_can_listen_to_another_plugin_event
+
+security_requirements:
+  upload_permissions:
+    required_role: "super_admin"
+
+  forbidden_files:
+    - ".env"
+    - ".env.example"
+    - "composer.lock"
+
+  forbidden_extensions:
+    - "phar"
+    - "exe"
+    - "sh"
+    - "bat"
+    - "cmd"
+
+  required_checks:
+    - zip_mime_check
+    - max_size_check
+    - path_traversal_check
+    - manifest_presence_check
+    - manifest_schema_check
+    - namespace_check
+    - entry_class_check
+    - signature_check_when_enabled
+    - dependency_check
+    - compatibility_check
+
+documentation:
+  files:
+    README.md:
+      sections:
+        - installation
+        - configuration
+        - filament_panel_setup
+        - uploading_plugins
+        - creating_plugins
+        - hooks
+        - events
+        - capabilities
+        - plugin_updates
+        - security_notes
+        - testing
+
+    docs/plugin-authoring.md:
+      sections:
+        - plugin_structure
+        - manifest_reference
+        - managed_plugin_contract
+        - filament_resources
+        - filament_widgets
+        - form_hooks
+        - table_hooks
+        - events
+        - capabilities
+
+    docs/admin-guide.md:
+      sections:
+        - upload_plugin
+        - install_plugin
+        - enable_disable_plugin
+        - update_plugin
+        - rollback_plugin
+        - view_logs
+
+    docs/security.md:
+      sections:
+        - executable_code_warning
+        - trusted_plugins
+        - signatures
+        - permissions
+        - safe_upload_rules
+
+release:
+  checklist:
+    - composer_validate
+    - static_analysis_passes
+    - tests_pass
+    - package_installs_in_clean_laravel_app
+    - package_installs_in_clean_filament_app
+    - example_plugin_installs
+    - example_plugin_updates
+    - rollback_test_passes
+    - documentation_complete
+    - changelog_updated
+    - git_tag_created
+    - packagist_ready
+
+milestones:
+  mvp_1_runtime:
+    description: "Core runtime, manifest, autoload, registry, hooks, events, capabilities."
+    required_tasks:
+      - PM-001
+      - PM-002
+      - PM-003
+      - PM-010
+
+  mvp_2_admin_ui:
+    description: "Filament UI for listing, uploading, enabling and disabling plugins."
+    required_features:
+      - PluginResource
+      - upload_action
+      - enable_action
+      - disable_action
+      - logs_page
+
+  mvp_3_developer_sdk:
+    description: "Commands and stubs for developers."
+    required_commands:
+      - plugin:make
+      - plugin:make-resource
+      - plugin:make-widget
+      - plugin:make-hook
+      - plugin:make-event
+      - plugin:validate
+      - plugin:package
+
+  mvp_4_updates:
+    description: "Version comparison, update flow, migrations, upgrade scripts and rollback."
+    required_features:
+      - semver_check
+      - versioned_releases
+      - upgrade_scripts
+      - rollback_manager
+      - update_logs
+
+definition_of_done:
+  code:
+    - follows_psr12
+    - typed_properties_used_where_possible
+    - exceptions_are_specific
+    - services_have_tests
+    - no_hardcoded_absolute_paths
+    - no_unvalidated_file_access
+
+  package:
+    - installable_via_composer
+    - service_provider_auto_discovered
+    - config_publishable
+    - migrations_publishable_or_loadable
+    - commands_registered
+    - filament_plugin_works_in_panel
+
+  security:
+    - unsafe_zip_rejected
+    - invalid_manifest_rejected
+    - unauthorized_upload_rejected
+    - downgrade_rejected_by_default
+    - unsigned_plugins_rejected_when_configured
+
+  qa:
+    - unit_tests_pass
+    - feature_tests_pass
+    - security_tests_pass
+    - example_plugin_install_passes
+    - example_plugin_update_passes
+    - rollback_passes
+
+  documentation:
+    - readme_complete
+    - plugin_authoring_guide_complete
+    - admin_guide_complete
+    - security_guide_complete
